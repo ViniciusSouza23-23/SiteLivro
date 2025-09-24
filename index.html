@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Livro Aberto — Conectando Leitores</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --accent:#2c7be5; --muted:#6b7280; --success:#10b981; --danger:#ef4444;
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef3fb);color:#111827}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;background:var(--card);box-shadow:0 2px 8px rgba(15,23,42,0.05);position:sticky;top:0;z-index:10}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#4f46e5);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{font-size:18px;margin:0}
+    p.subtitle{margin:0;color:var(--muted);font-size:13px}
+    main{padding:20px;max-width:1100px;margin:20px auto}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.04)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;background:var(--accent);color:white;font-weight:600}
+    .btn.secondary{background:transparent;border:1px solid #e6eefc;color:var(--accent)}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px dashed #dbeafe}
+    .input,select{padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;min-width:0}
+    .search{flex:1;display:flex;gap:8px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid #f1f5f9}
+    th{font-size:13px;color:var(--muted)}
+    .status{padding:6px 8px;border-radius:999px;font-size:12px}
+    .status.available{background:#ecfdf5;color:var(--success);border:1px solid rgba(16,185,129,0.14)}
+    .status.loaned{background:#fff7ed;color:#b45309;border:1px solid rgba(234,179,8,0.12)}
+    .actions{display:flex;height: 57px;}
+    .small{font-size:12px;padding:6px 8px}
+    .muted{color:var(--muted);font-size:13px}
+    .section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .seed{font-size:12px;color:var(--muted);}
+    /* responsive */
+    @media(max-width:920px){.grid{grid-template-columns:1fr}.brand h1{font-size:16px}.card{padding:12px}}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.4);display:none;align-items:center;justify-content:center;padding:16px}
+    .modal{width:100%;max-width:520px;background:var(--card);padding:18px;border-radius:12px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+    .row{display:flex;gap:10px}
+    .col{flex:1}
+    footer{max-width:1100px;margin:0 auto 40px;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 20px;color:var(--muted)}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;background:#f8fafc;border:1px solid #e6eefc;font-size:13px}
+    .ods{display:flex;gap:8px;flex-wrap:wrap}
+    .objective{font-size:13px;margin:6px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">LA</div>
+      <div>
+        <h1>Livro Aberto: Conectando Leitores</h1>
+        <p class="subtitle">Plataforma de empréstimo comunitário — Igreja Menonita Ágape (Curitiba)</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="tag">ODS 4 • Educação de qualidade</div>
+      <div class="tag">ODS 10 • Redução das desigualdades</div>
+      <button class="btn" id="btnAdd">+ Novo livro</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card" style="width: 1017px;">
+        <div class="section-title">
+          <div>
+            <strong>Catálogo</strong>
+            <div class="seed">Lista de livros disponíveis para empréstimo e controle de devoluções.</div>
+          </div>
+          <div class="muted">Total: <span id="totalCount">0</span></div>
+        </div>
+
+        <div class="controls">
+          <div class="search">
+            <input id="q" class="input" placeholder="Pesquisar por título, autor ou gênero" />
+            <select id="filterStatus" class="input">
+              <option value="all">Todos os estados</option>
+              <option value="available">Disponíveis</option>
+              <option value="loaned">Emprestados</option>
+            </select>
+            <select id="filterGenre" class="input">
+              <option value="all">Todos os gêneros</option>
+            </select>
+            <button class="btn small" id="btnSearch">Pesquisar</button>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn secondary small" id="btnExport">Exportar CSV</button>
+            <button class="btn ghost small" id="btnSeed">Popular exemplo</button>
+          </div>
+        </div>
+
+        <div style="overflow:auto;max-height:520px">
+          <table aria-describedby="catalogTable">
+            <thead>
+              <tr>
+                <th>Título</th>
+                <th>Autor</th>
+                <th>Gênero</th>
+                <th>Estado</th>
+                <th style="width:160px">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="booksList">
+              <!-- preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+
+      <aside class="card">
+        <div class="section-title"><strong>Painel | informações do projeto</strong></div>
+        <div>
+          <p class="muted">Setor de aplicação: Igreja Menonita Ágape — bairro residencial em Curitiba. Plataforma para empréstimo e compartilhamento de livros, conectando a comunidade local.</p>
+          <hr style="margin:12px 0;border:none;border-top:1px solid #f1f5f9">
+          <strong>ODS selecionados</strong>
+          <div class="ods" style="margin:8px 0">
+            <div class="tag">04 — Educação de qualidade</div>
+            <div class="tag">10 — Redução das desigualdades</div>
+          </div>
+          <div style="margin-top:8px">
+            <strong>Objetivos</strong>
+            <div class="objective">1. Desenvolver novas funcionalidades na plataforma digital de empréstimo de livros.</div>
+            <div class="objective">2. Implementar melhorias técnicas com base no feedback dos usuários.</div>
+            <div class="objective">3. Fortalecer o engajamento da comunidade local na utilização da plataforma.</div>
+          </div>
+          <hr style="margin:12px 0;border:none;border-top:1px solid #f1f5f9">
+          <div>
+            <strong>Instruções rápidas</strong>
+            <ol style="padding-left:18px;margin:8px 0;color:var(--muted)">
+              <li>Adicionar livros com informações básicas.</li>
+              <li>Pesquisar e filtrar por gênero/estado.</li>
+              <li>Registrar empréstimos com nome do leitor e data prevista de devolução.</li>
+              <li>Exportar relatório em CSV para gestão local.</li>
+            </ol>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- modal: add/edit book -->
+    <div class="modal-backdrop" id="modalBook">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h3 id="modalTitle">Adicionar livro</h3>
+        <form id="formBook">
+          <div style="margin-top:10px">
+            <label for="title">Título</label>
+            <input id="title" class="input" required />
+          </div>
+          <div style="margin-top:10px" class="row">
+            <div class="col">
+              <label for="author">Autor</label>
+              <input id="author" class="input" />
+            </div>
+            <div class="col">
+              <label for="genre">Gênero</label>
+              <input id="genre" class="input" placeholder="ex.: Romance, Infantojuvenil, Não-ficção" />
+            </div>
+          </div>
+          <div style="margin-top:10px" class="row">
+            <div class="col">
+              <label for="location">Local (opcional)</label>
+              <input id="location" class="input" placeholder="Estante A / Prateleira 2" />
+            </div>
+            <div style="width:160px">
+              <label for="copies">Cópias</label>
+              <input id="copies" class="input" type="number" min="1" value="1" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+            <button type="button" class="btn secondary" id="btnCancel">Cancelar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- modal: loan -->
+    <div class="modal-backdrop" id="modalLoan">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="modalLoanTitle">Registrar empréstimo</h3>
+        <form id="formLoan">
+          <div style="margin-top:10px">
+            <label for="loanBook">Livro</label>
+            <input id="loanBook" class="input" readonly />
+          </div>
+          <div style="margin-top:10px">
+            <label for="borrower">Nome do leitor</label>
+            <input id="borrower" class="input" required />
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="col">
+              <label for="loanDate">Data do empréstimo</label>
+              <input id="loanDate" class="input" type="date" />
+            </div>
+            <div class="col">
+              <label for="dueDate">Data prevista de devolução</label>
+              <input id="dueDate" class="input" type="date" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+            <button type="button" class="btn secondary" id="btnLoanCancel">Cancelar</button>
+            <button type="submit" class="btn">Confirmar empréstimo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <div>
+      <strong>Livro Aberto</strong> — iniciativa: Igreja Menonita Ágape • Curitiba
+    </div>
+    <div class="muted">Gerencie empréstimos, devoluções e relatórios locais</div>
+  </footer>
+
+  <script>
+    /* Simples aplicação single-file usando localStorage para persistência.
+       Funcionalidades:
+       - adicionar/editar livros
+       - registrar empréstimos e devoluções
+       - filtrar e pesquisar
+       - exportar CSV
+       - popular com dados de exemplo
+    */
+
+    const STORAGE_KEY = 'livroAberto_v1';
+    let state = { books: [] };
+
+    // helpers
+    const $ = id => document.getElementById(id);
+    const fmtDate = d => d ? new Date(d).toLocaleDateString('pt-BR') : '';
+
+    function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); render(); }
+    function load(){ const raw = localStorage.getItem(STORAGE_KEY); state = raw? JSON.parse(raw):{books:[]}; }
+
+    // book model: {id,title,author,genre,copies,location,loaned:0,loans: [{borrower,loanDate,dueDate,returnedDate}], createdAt}
+
+    function seedExamples(){
+      const examples = [
+        {title:'O Pequeno Príncipe',author:'Antoine de Saint-Exupéry',genre:'Infantojuvenil',copies:2,location:'Prat.1'},
+        {title:'Como Fazer Amigos e Influenciar Pessoas',author:'Dale Carnegie',genre:'Autoajuda',copies:1,location:'Prat.2'},
+        {title:'A Revolução dos Bichos',author:'George Orwell',genre:'Ficção',copies:1,location:'Prat.3'},
+        {title:'História do Brasil',author:'Boris Fausto',genre:'Não-ficção',copies:1,location:'Prat.4'},
+        {title:'Dom Casmurro',author:'Machado de Assis',genre:'Clássico',copies:1,location:'Prat.1'}
+      ];
+      examples.forEach(b => addBook(b,true));
+      save();
+    }
+
+    function addBook(data,skipSave){
+      const id = Date.now() + Math.random().toString(36).slice(2,6);
+      const book = Object.assign({id,loaned:0,loans:[],createdAt:new Date().toISOString()}, data);
+      state.books.push(book);
+      if(!skipSave) save();
+    }
+
+    function updateGenresFilter(){
+      const sel = $('filterGenre'); sel.innerHTML = '<option value="all">Todos os gêneros</option>';
+      const genres = Array.from(new Set(state.books.map(b=>b.genre).filter(Boolean))).sort();
+      genres.forEach(g=>{ const opt=document.createElement('option');opt.value=g;opt.textContent=g;sel.appendChild(opt); });
+    }
+
+    function render(){
+      updateGenresFilter();
+      const tbody = $('booksList'); tbody.innerHTML = '';
+      const q = $('q').value.trim().toLowerCase();
+      const statusFilter = $('filterStatus').value;
+      const genreFilter = $('filterGenre').value;
+      let count = 0;
+      state.books.forEach(book => {
+        const available = (book.copies - book.loaned) > 0;
+        // filters
+        if(statusFilter==='available' && !available) return;
+        if(statusFilter==='loaned' && available) return;
+        if(genreFilter!=='all' && (book.genre||'').toLowerCase() !== genreFilter.toLowerCase()) return;
+        if(q){ const hay = (book.title+' '+(book.author||'')+' '+(book.genre||'')).toLowerCase(); if(!hay.includes(q)) return; }
+
+        const tr = document.createElement('tr');
+        const tdTitle = document.createElement('td'); tdTitle.innerHTML = `<strong>${escapeHtml(book.title)}</strong><div class="muted">${escapeHtml(book.location||'')}</div>`;
+        const tdAuthor = document.createElement('td'); tdAuthor.textContent = book.author || '';
+        const tdGenre = document.createElement('td'); tdGenre.textContent = book.genre || '';
+        const tdStatus = document.createElement('td');
+        const span = document.createElement('span'); span.className = 'status '+(available? 'available':'loaned');
+        span.textContent = available? `Disponível (${book.copies - book.loaned})` : `Emprestado (${book.loaned}/${book.copies})`;
+        tdStatus.appendChild(span);
+
+        const tdActions = document.createElement('td'); tdActions.className='actions';
+        const btnView = document.createElement('button'); btnView.className='small btn secondary'; btnView.textContent='Detalhes';
+        btnView.onclick = ()=> showDetails(book.id);
+        const btnLoan = document.createElement('button'); btnLoan.className='small btn'; btnLoan.textContent='Emprestar';
+        btnLoan.disabled = !available; btnLoan.onclick = ()=> openLoanModal(book.id);
+        const btnReturn = document.createElement('button'); btnReturn.className='small btn ghost'; btnReturn.textContent='Devolver';
+        btnReturn.onclick = ()=> openReturnPrompt(book.id);
+        const btnEdit = document.createElement('button'); btnEdit.className='small btn secondary'; btnEdit.textContent='Editar'; btnEdit.onclick = ()=> openEditModal(book.id);
+        tdActions.appendChild(btnView); tdActions.appendChild(btnLoan); tdActions.appendChild(btnReturn); tdActions.appendChild(btnEdit);
+
+        tr.appendChild(tdTitle); tr.appendChild(tdAuthor); tr.appendChild(tdGenre); tr.appendChild(tdStatus); tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+        count++;
+      });
+      $('totalCount').textContent = count;
+    }
+
+    function showDetails(id){
+      const book = state.books.find(b=>b.id===id); if(!book) return alert('Livro não encontrado');
+      const lines = [];
+      lines.push(`Título: ${book.title}`);
+      if(book.author) lines.push(`Autor: ${book.author}`);
+      if(book.genre) lines.push(`Gênero: ${book.genre}`);
+      lines.push(`Cópias: ${book.copies}`);
+      lines.push(`Emprestados: ${book.loaned}`);
+      if(book.loans && book.loans.length){
+        lines.push('\nHistórico de empréstimos:');
+        book.loans.slice().reverse().forEach(l=>{
+          lines.push(`${l.borrower} — Empréstimo: ${fmtDate(l.loanDate)} • Prev.Devolução: ${fmtDate(l.dueDate)} • Devolvido: ${fmtDate(l.returnedDate)}`);
+        });
+      }
+      alert(lines.join('\n'));
+    }
+
+    function openEditModal(id){
+      const book = state.books.find(b=>b.id===id); if(!book) return;
+      $('modalBook').style.display='flex';
+      $('modalBook').dataset.editId = id;
+      $('modalTitle').textContent = 'Editar livro';
+      $('title').value = book.title; $('author').value = book.author || ''; $('genre').value = book.genre || ''; $('location').value = book.location || ''; $('copies').value = book.copies || 1;
+    }
+
+    function openLoanModal(id){
+      const book = state.books.find(b=>b.id===id); if(!book) return;
+      $('modalLoan').style.display = 'flex';
+      $('loanBook').value = book.title;
+      $('formLoan').dataset.bookId = id;
+      const today = new Date().toISOString().slice(0,10);
+      $('loanDate').value = today; const due = new Date(); due.setDate(due.getDate()+14); $('dueDate').value = due.toISOString().slice(0,10);
+    }
+
+    function openReturnPrompt(id){
+      const book = state.books.find(b=>b.id===id); if(!book) return alert('Livro não encontrado');
+      // find last non-returned loan
+      const loan = (book.loans || []).slice().reverse().find(l=>!l.returnedDate);
+      if(!loan) return alert('Nenhum empréstimo pendente para este livro.');
+      if(confirm(`Confirma devolução do livro "${book.title}" por ${loan.borrower}?`)){
+        loan.returnedDate = new Date().toISOString();
+        book.loaned = Math.max(0, (book.loaned||0)-1);
+        save();
+        alert('Devolução registrada com sucesso.');
+      }
+    }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    // form handlers
+    document.getElementById('btnAdd').addEventListener('click', ()=>{
+      $('modalBook').style.display='flex'; $('modalBook').dataset.editId = '';
+      $('modalTitle').textContent='Adicionar livro';
+      $('formBook').reset(); $('copies').value=1;
+    });
+    document.getElementById('btnCancel').addEventListener('click', ()=>{$('modalBook').style.display='none';});
+    document.getElementById('btnLoanCancel').addEventListener('click', ()=>{$('modalLoan').style.display='none';});
+
+    document.getElementById('formBook').addEventListener('submit', (e)=>{
+      e.preventDefault(); const id = $('modalBook').dataset.editId;
+      const data = {title: $('title').value.trim(), author:$('author').value.trim(), genre:$('genre').value.trim(), location:$('location').value.trim(), copies: Math.max(1, parseInt($('copies').value||1)) };
+      if(!data.title) return alert('O título é obrigatório');
+      if(id){ // update
+        const book = state.books.find(b=>b.id===id); if(!book) return alert('Livro não encontrado');
+        // adjust loaned if copies reduced below loaned
+        if(data.copies < book.loaned){ if(!confirm('Reduzir cópias para menos do que já está emprestado. Isso ajustará o número de cópias. Deseja continuar?')) return; }
+        Object.assign(book,data);
+      } else {
+        addBook(data);
+      }
+      $('modalBook').style.display='none'; save();
+    });
+
+    document.getElementById('formLoan').addEventListener('submit', (e)=>{
+      e.preventDefault(); const id = e.target.dataset.bookId; const book = state.books.find(b=>b.id===id); if(!book) return;
+      const borrower = $('borrower').value.trim(); const loanDate = $('loanDate').value; const dueDate = $('dueDate').value;
+      if(!borrower) return alert('Informe o nome do leitor.');
+      if((book.copies - book.loaned) <= 0) return alert('Não há cópias disponíveis.');
+      const loan = {borrower,loanDate:loanDate||new Date().toISOString(),dueDate:dueDate||'',returnedDate:null};
+      book.loans.push(loan); book.loaned = (book.loaned||0)+1;
+      $('modalLoan').style.display='none'; save();
+      alert('Empréstimo registrado com sucesso.');
+    });
+
+    // search & filters
+    document.getElementById('btnSearch').addEventListener('click', ()=> render());
+    $('q').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); render(); }});
+    $('filterStatus').addEventListener('change', render); $('filterGenre').addEventListener('change', render);
+
+    // export CSV
+    document.getElementById('btnExport').addEventListener('click', ()=>{
+      const rows = [['Título','Autor','Gênero','Cópias','Emprestados','Local','Último empréstimo','Estado']];
+      state.books.forEach(b=>{
+        const lastLoan = (b.loans && b.loans.length) ? b.loans[b.loans.length-1] : null;
+        rows.push([b.title||'',b.author||'',b.genre||'',b.copies||'',b.loaned||'',b.location||'', lastLoan? `${lastLoan.borrower} (${fmtDate(lastLoan.loanDate)})` : '', ((b.copies - b.loaned)>0)?'Disponível':'Emprestado']);
+      });
+      const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = 'livros_livroaberto.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // seed
+    document.getElementById('btnSeed').addEventListener('click', ()=>{
+        const tabela = document.getElementById("booksList");
+        const linhas = tabela.getElementsByTagName("tr");
+        if(linhas.length == 0){
+            if(confirm('Popular com exemplo de livros? Isso não removerá os livros já existentes.')) seedExamples();
+        }
+    });
+
+    // init
+    load(); render();
+
+    // Initialise UI accessibility: clicking backdrop closes modals when clicked outside
+    document.querySelectorAll('.modal-backdrop').forEach(mb=>{
+      mb.addEventListener('click', (e)=>{ if(e.target===mb) mb.style.display='none'; });
+    });
+
+    // small utility to keep list updated when storage changes (multi-tab)
+    window.addEventListener('storage', ()=>{ load(); render(); });
+
+  </script>
+</body>
+</html>
